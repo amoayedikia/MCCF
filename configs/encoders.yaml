@@ -1,0 +1,162 @@
+# MCCF Module 2: Modality Encoder Configuration
+#
+# Each entry under `encoders:` corresponds to a dataset in
+# `configs/datasets.yaml`. Modality keys and input dimensions match the
+# `modality_names` / `modality_shapes` of the corresponding `MultiModalDataset`.
+#
+# The `type` field selects the encoder class:
+#   - tabular  -> TabularEncoder    (MLP, optional time-pool for (T, F) inputs)
+#   - sequence -> SequenceEncoder   (small Transformer with [CLS] pooling)
+#   - image    -> ImageEncoder      (torchvision backbone + linear projection)
+#
+# All encoders for a given dataset MUST share the same `embedding_dim`.
+
+encoders:
+
+  # MM-IMDb: movie poster (3 x 224 x 224) + plot tokens (length 256, int64).
+  mm_imdb:
+    image:
+      type: image
+      embedding_dim: 256
+      backbone: resnet18
+      pretrained: true
+      freeze_backbone: false
+      in_channels: 3
+    text:
+      type: sequence
+      vocab_size: 30000
+      embedding_dim: 256
+      num_layers: 2
+      num_heads: 4
+      max_length: 256
+      dropout: 0.1
+
+  # CMU-MOSEI: pre-extracted text/audio/visual features as (T=50, F) sequences.
+  # Mean-pool over the time axis before the MLP, which is the standard
+  # baseline in the multimodal sentiment literature.
+  cmu_mosei:
+    text:
+      type: tabular
+      input_dim: 300          # GloVe-300 per timestep
+      embedding_dim: 256
+      hidden_dims: [512, 256]
+      dropout: 0.1
+      time_pool: mean
+    audio:
+      type: tabular
+      input_dim: 74           # COVAREP per timestep
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+    visual:
+      type: tabular
+      input_dim: 35           # Facet per timestep
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+
+  # AVMNIST: 1 x 28 x 28 digit image + 1 x 112 x 112 log-mel spectrogram.
+  # Audio is treated as a single-channel image (spectrogram) and goes
+  # through ImageEncoder with the small_cnn backbone.
+  avmnist:
+    image:
+      type: image
+      embedding_dim: 128
+      backbone: small_cnn
+      pretrained: false
+      in_channels: 1
+    audio:
+      type: image
+      embedding_dim: 128
+      backbone: small_cnn
+      pretrained: false
+      in_channels: 1
+
+  # IEMOCAP: text + audio + visual + motion-capture markers, all (T=50, F)
+  # sequences. Modality names match Module 1 exactly: text, audio, visual,
+  # motion (not "mocap").
+  iemocap:
+    text:
+      type: tabular
+      input_dim: 300
+      embedding_dim: 256
+      hidden_dims: [512, 256]
+      dropout: 0.1
+      time_pool: mean
+    audio:
+      type: tabular
+      input_dim: 74
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+    visual:
+      type: tabular
+      input_dim: 35
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+    motion:
+      type: tabular
+      input_dim: 81           # motion-capture markers per timestep
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+
+  # UR-FUNNY: text + audio + visual, all (T=50, F) sequences. Encoder
+  # widths mirror the IEMOCAP/MOSEI recipe; only input_dim changes to
+  # match UR-FUNNY's COVAREP-81 (vs MOSEI 74) and OpenFace-75 (vs Facet 35).
+  urfunny:
+    text:
+      type: tabular
+      input_dim: 300
+      embedding_dim: 256
+      hidden_dims: [512, 256]
+      dropout: 0.1
+      time_pool: mean
+    audio:
+      type: tabular
+      input_dim: 81           # COVAREP, 81-d for UR-FUNNY
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+    visual:
+      type: tabular
+      input_dim: 371          # OpenFace2, 371-d for UR-FUNNY
+      embedding_dim: 256
+      hidden_dims: [256, 256]
+      dropout: 0.1
+      time_pool: mean
+
+  # Synthetic dataset: M=4 flat modalities of dim 32 each, modality names
+  # modality_0..modality_3 to match SyntheticLoader in Module 1.
+  synthetic:
+    modality_0:
+      type: tabular
+      input_dim: 32
+      embedding_dim: 64
+      hidden_dims: [64]
+      dropout: 0.0
+    modality_1:
+      type: tabular
+      input_dim: 32
+      embedding_dim: 64
+      hidden_dims: [64]
+      dropout: 0.0
+    modality_2:
+      type: tabular
+      input_dim: 32
+      embedding_dim: 64
+      hidden_dims: [64]
+      dropout: 0.0
+    modality_3:
+      type: tabular
+      input_dim: 32
+      embedding_dim: 64
+      hidden_dims: [64]
+      dropout: 0.0

@@ -1,0 +1,66 @@
+# Example trainer configuration for the synthetic dataset.
+#
+# This config is small and fast (4 modalities, 3 classes, 200 training
+# samples, 1500 calibration samples, 500 test samples). It is suitable
+# for sanity-checking the harness end-to-end. For real experiments,
+# change `dataset.name` and `dataset.root`, and adjust the training
+# section accordingly.
+
+experiment:
+  name: mccf_synthetic_seed_42
+  seed: 42
+  output_dir: results/mccf_synthetic
+  tracker: memory          # "none", "memory", or "tensorboard"
+
+dataset:
+  name: synthetic
+  root: ""                  # synthetic loader ignores root
+  config_path: configs/datasets.yaml
+
+encoders:
+  config_path: configs/encoders.yaml
+
+mbt:
+  config_path: configs/mbt.yaml
+
+evidential:
+  e_max: 50.0
+  activation: relu
+
+combiner: {}                # Module 5 has no parameters
+
+loss:
+  lambda_kl_max: 1.0
+  lambda_set: 0.01
+  lambda_div: 0.1
+  annealing_length: 10
+  alpha_target: 0.1
+  temperature: 1.0
+  use_conftr_from_epoch: 5  # Stage: EDL-only for first 5 epochs, then add ConfTr.
+
+training:
+  num_epochs: 10
+  batch_size: 32
+  optimiser: adamw
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  scheduler: cosine
+  warmup_epochs: 2
+  p_mod: 0.5
+  checkpoint_every_n_epochs: 5
+  val_fraction: 0.1
+
+calibration:
+  lambda_u: 0.5
+  alpha_target: 0.1
+  min_subset_size_warn: 50
+  cluster_underpopulated_subsets: false
+  mask_sampling_for_calibration: stratified
+
+evaluation:
+  test_mask_strategy: stratified
+  baselines:
+    - mbt_temperature
+    - mbt_split_cp
+    - tmc

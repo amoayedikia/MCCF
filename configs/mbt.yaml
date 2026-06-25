@@ -1,0 +1,46 @@
+# MCCF Module 3: MBT Backbone Configuration
+#
+# Default MBT hyperparameters follow the ablation findings of
+# Nagrani et al. (2021): L = 12, L_f = 8, B = 4, 8 heads, MLP ratio 4.
+#
+# Per-dataset entries supply num_modalities and embedding_dim (which must
+# match the values used by Module 2's encoder bank), and may override any
+# of the defaults if a particular dataset benefits from a different
+# configuration.
+
+defaults:
+  num_layers: 12
+  fusion_start_layer: 8
+  num_bottleneck_tokens: 4
+  num_heads: 8
+  mlp_ratio: 4.0
+  dropout: 0.1
+
+datasets:
+  mm_imdb:
+    num_modalities: 2
+    embedding_dim: 256
+
+  cmu_mosei:
+    num_modalities: 3
+    embedding_dim: 256
+
+  urfunny:
+    num_modalities: 3
+    embedding_dim: 256
+
+  iemocap:
+    num_modalities: 3
+    embedding_dim: 256
+
+  avmnist:
+    num_modalities: 2
+    embedding_dim: 128
+
+  synthetic:
+    num_modalities: 4
+    embedding_dim: 64
+    num_layers: 4
+    fusion_start_layer: 3
+    num_bottleneck_tokens: 2
+    num_heads: 4

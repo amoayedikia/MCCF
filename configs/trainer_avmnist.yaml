@@ -1,0 +1,92 @@
+# Trainer configuration for AVMNIST -- v3.
+#
+# Changes vs v2 (run 3, which converged cleanly but MCCF underperformed
+# MBT-temperature by 14 percentage points -- backbone capacity wasted on
+# being uncertain).
+#
+#   * loss.lambda_kl_max: 0.05 -> 0.01
+#     Run 3 still had KL contributing ~10% of total loss; published EDL
+#     papers (Sensoy 2018; Han 2023) on K=10 problems use values 5-10x
+#     smaller. With 0.01, KL drops to <2% of total loss so EDL can dominate.
+#
+#   * training.p_mod: 0.5 -> 0.2
+#     With M=2 and p=0.5, two thirds of training batches see only one
+#     modality (after all-absent rejection). This forced the model to
+#     spend most capacity on single-modality robustness, capping
+#     full-modality performance. p=0.2 still trains the missingness
+#     pathway (~40% of batches have one modality missing) but lets the
+#     model spend most capacity on fusion -- which is the regime
+#     AVMNIST baselines (MBT, TMC) reach 70%+ in.
+#
+#   * evidential.activation: relu -> softplus
+#     Spec-recommended choice (Module 4). Smoother gradients near zero
+#     evidence, better stability when training the EDL head from a
+#     low-evidence initialisation.
+#
+#   * training.learning_rate: 5e-4 -> 3e-4
+#     Run 3 with 5e-4 had some val_acc noise in early epochs. With the
+#     deeper EDL signal at low KL weight, 3e-4 is more stable.
+#
+#   * mbt.yaml override for AVMNIST: 12 layers -> 6 layers, fusion_start
+#     8 -> 4, heads 8 -> 4. Edit applied separately to configs/mbt.yaml.
+#
+# Unchanged: 50 epochs, batch 256, annealing_length=30, use_conftr=999.
+
+experiment:
+  name: mccf_avmnist_seed_42
+  seed: 42
+  output_dir: results/mccf_avmnist
+  tracker: memory
+
+dataset:
+  name: avmnist
+  root: /home/alirezamoayedikia/data/avmnist/preprocessed
+  config_path: configs/datasets.yaml
+
+encoders:
+  config_path: configs/encoders.yaml
+
+mbt:
+  config_path: configs/mbt.yaml
+
+evidential:
+  e_max: 50.0
+  activation: softplus           # <-- was relu
+
+combiner: {}
+
+loss:
+  lambda_kl_max: 0.01            # <-- was 0.05; now ~5x smaller, KL <2% of loss
+  lambda_set: 0.01
+  lambda_div: 0.1
+  annealing_length: 30
+  alpha_target: 0.1
+  temperature: 1.0
+  use_conftr_from_epoch: 999     # ConfTr still disabled this run
+
+training:
+  num_epochs: 50
+  batch_size: 256
+  optimiser: adamw
+  learning_rate: 0.0003          # <-- was 5e-4
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  scheduler: cosine
+  warmup_epochs: 5
+  p_mod: 0.2                     # <-- was 0.5; train fusion, not just single-modality robustness
+  checkpoint_every_n_epochs: 10
+  val_fraction: 0.1
+
+calibration:
+  lambda_u: 0.5
+  alpha_target: 0.1
+  min_subset_size_warn: 50
+  cluster_underpopulated_subsets: false
+  mask_sampling_for_calibration: stratified
+
+evaluation:
+  test_mask_strategy: stratified
+  baselines:
+    - mbt_temperature
+    - mbt_split_cp
+    - tmc

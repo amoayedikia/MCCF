@@ -1,0 +1,174 @@
+# Dataset configurations for MCCF Module 1 (Data and Masking Utilities).
+#
+# Schema:
+#   datasets:
+#     <dataset_name>:
+#       num_modalities: <int>
+#       num_classes:    <int>
+#       modality_names: [ ... ]                  # ordered, length M
+#       modality_shapes:
+#         <name>: [ <int>, <int>, ... ]          # tensor shape per modality
+#       modality_dtypes: { <name>: float32, ... }  # optional; default float32
+#       modality_files:  { <name>: <relpath>, ... } # optional; default <name>.npy
+#       labels_file:    <relpath>                # optional; default labels.npy
+#       presence_file:  <relpath>                # optional; default presence.npy
+#       label_column:   <str>                    # documentary only
+#       splits:
+#         train:        <relpath>
+#         calibration:  <relpath>
+#         test:         <relpath>
+
+datasets:
+  # ------------------------------------------------------------------
+  # MM-IMDb: image + text (M = 2, K = 23)
+  # ------------------------------------------------------------------
+  mm_imdb:
+    num_modalities: 2
+    num_classes: 23
+    modality_names: [image, text]
+    modality_shapes:
+      image: [3, 224, 224]
+      text:  [256]                # token sequence length
+    modality_dtypes:
+      image: float32
+      text:  int64
+    modality_files:
+      image: image.npy
+      text:  text.npy
+    labels_file: labels.npy
+    presence_file: presence.npy
+    label_column: genre_id
+    splits:
+      train:       splits/train_indices.npy
+      calibration: splits/calibration_indices.npy
+      test:        splits/test_indices.npy
+
+  # ------------------------------------------------------------------
+  # CMU-MOSEI: text + audio + visual (M = 3)
+  # K depends on the chosen sentiment discretisation; here we use the
+  # 7-bucket Likert variant used in the multimodal sentiment literature.
+  # ------------------------------------------------------------------
+  cmu_mosei:
+    num_modalities: 3
+    num_classes: 7
+    modality_names: [text, audio, visual]
+    modality_shapes:
+      text:   [20, 300]          # 20 GloVe-300 tokens
+      audio:  [50, 74]           # 50 frames of COVAREP features
+      visual: [50, 35]           # 50 frames of Facet features
+    modality_dtypes:
+      text:   float32
+      audio:  float32
+      visual: float32
+    modality_files:
+      text:   text.npy
+      audio:  audio.npy
+      visual: visual.npy
+    labels_file: labels.npy
+    presence_file: presence.npy
+    label_column: sentiment_7class
+    splits:
+      train:       splits/train_indices.npy
+      calibration: splits/calibration_indices.npy
+      test:        splits/test_indices.npy
+
+  # ------------------------------------------------------------------
+  # AVMNIST: audio + image MNIST (M = 2, K = 10).
+  # Simpler 2-modality benchmark widely used as a sanity check in the
+  # missing-modality literature.
+  # ------------------------------------------------------------------
+  avmnist:
+    num_modalities: 2
+    num_classes: 10
+    modality_names: [image, audio]
+    modality_shapes:
+      image: [1, 28, 28]
+      audio: [1, 112, 112]       # log-mel spectrogram
+    modality_dtypes:
+      image: float32
+      audio: float32
+    modality_files:
+      image: image.npy
+      audio: audio.npy
+    labels_file: labels.npy
+    presence_file: presence.npy
+    label_column: digit
+    splits:
+      train:       splits/train_indices.npy
+      calibration: splits/calibration_indices.npy
+      test:        splits/test_indices.npy
+
+  # ------------------------------------------------------------------
+  # IEMOCAP: text + audio + visual + motion-capture (M = 4, K = 4).
+  # Four-modality emotion recognition benchmark.  Labels use the
+  # standard four-emotion subset: {0: angry, 1: happy, 2: neutral,
+  # 3: sad}.  Set num_classes: 6 for the six-emotion variant adding
+  # frustrated and excited.
+  # ------------------------------------------------------------------
+  iemocap:
+    num_modalities: 4
+    num_classes: 4
+    modality_names: [text, audio, visual, motion]
+    modality_shapes:
+      text:   [20, 300]          # 20 GloVe-300 tokens
+      audio:  [50, 74]           # 50 frames of COVAREP features
+      visual: [50, 35]           # 50 frames of Facet features
+      motion: [50, 81]           # 50 frames of motion-capture markers
+    modality_dtypes:
+      text:   float32
+      audio:  float32
+      visual: float32
+      motion: float32
+    modality_files:
+      text:   text.npy
+      audio:  audio.npy
+      visual: visual.npy
+      motion: motion.npy
+    labels_file: labels.npy
+    presence_file: presence.npy
+    label_column: emotion_4class
+    splits:
+      train:       splits/train_indices.npy
+      calibration: splits/calibration_indices.npy
+      test:        splits/test_indices.npy
+
+  # ------------------------------------------------------------------
+  # UR-FUNNY: text + audio + visual humor detection (M = 3, K = 2).
+  # Three-modality binary classification from TED talks.  Note feature
+  # dimensions differ from MOSEI: audio is 81-d COVAREP (vs MOSEI 74-d),
+  # visual is 75-d OpenFace2 (vs MOSEI 35-d Facet).
+  # Labels: {0: not humorous, 1: humorous}.
+  # ------------------------------------------------------------------
+  urfunny:
+    num_modalities: 3
+    num_classes: 2
+    modality_names: [text, audio, visual]
+    modality_shapes:
+      text:   [20, 300]          # 20 GloVe-300 tokens
+      audio:  [20, 81]           # 20 frames of COVAREP features (81-d)
+      visual: [20, 371]          # 20 frames of OpenFace2 features (371-d)
+    modality_dtypes:
+      text:   float32
+      audio:  float32
+      visual: float32
+    modality_files:
+      text:   text.npy
+      audio:  audio.npy
+      visual: visual.npy
+    labels_file: labels.npy
+    presence_file: presence.npy
+    label_column: humor_binary
+    splits:
+      train:       splits/train_indices.npy
+      calibration: splits/calibration_indices.npy
+      test:        splits/test_indices.npy
+  synthetic:
+    num_modalities: 4
+    num_classes: 3
+    modality_dim: 32
+    presence_mode: all_present
+    seed: 0
+    num_samples:
+      train: 200
+      calibration: 1500
+      test: 500

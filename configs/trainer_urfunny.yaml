@@ -1,0 +1,92 @@
+# Trainer configuration for UR-FUNNY -- v1, starting from CMU-MOSEI v1.
+#
+# Carries the MOSEI recipe across (the one that produced the 0.094 marginal
+# coverage on target and the 7x full-vs-partial gap reduction). Only knobs
+# that scale with modality count (M) and class count (K) change.
+#
+#   * loss.lambda_kl_max: 0.015 -> 0.05
+#     The rule lambda_kl_max ~= 0.1 / K gives 0.05 at K=2.
+#
+#   * training.p_mod: 0.3 stays at 0.3
+#     M=3 here, same as MOSEI.  Higher rates over-bias toward 1-modality
+#     subsets at this M count.
+#
+#   * dataset.name: cmu_mosei -> urfunny
+#   * dataset.root: changed.
+#
+# Unchanged on the assumption that the MOSEI recipe transfers (UR-FUNNY has
+# the same (T=50, F) sequence structure for all three modalities, with all
+# encoders using time_pool=mean):
+#
+#   - num_epochs 50, batch_size 256, lr 3e-4, warmup 5
+#   - lambda_set 0.01, lambda_div 0.1, annealing_length 30
+#   - use_conftr_from_epoch 999 (OFF for the initial result)
+#   - evidential activation softplus, e_max 50.0
+#   - alpha_target 0.1, temperature 1.0
+#   - calibration: stratified mask sampling, min_subset_size_warn 50
+#   - same three baselines: mbt_temperature, mbt_split_cp, tmc
+#
+# Notes on K=2:
+#   With binary classification, prediction sets are in {{0}, {1}, {0,1}}.
+#   The marginal set size is naturally bounded above by 2.  The
+#   doubleton fraction (1 - confident-prediction rate) is an interpretable
+#   abstention measure.
+
+experiment:
+  name: mccf_urfunny_seed_42
+  seed: 42
+  output_dir: results/mccf_urfunny
+  tracker: memory
+
+dataset:
+  name: urfunny
+  root: /home/alirezamoayedikia/data/urfunny/preprocessed
+  config_path: configs/datasets.yaml
+
+encoders:
+  config_path: configs/encoders.yaml
+
+mbt:
+  config_path: configs/mbt.yaml
+
+evidential:
+  e_max: 50.0
+  activation: softplus
+
+combiner: {}
+
+loss:
+  lambda_kl_max: 0.05            # 0.1 / K at K=2
+  lambda_set: 0.01
+  lambda_div: 0.1
+  annealing_length: 30
+  alpha_target: 0.1
+  temperature: 1.0
+  use_conftr_from_epoch: 999     # ConfTr off for the initial result
+
+training:
+  num_epochs: 50
+  batch_size: 256
+  optimiser: adamw
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  scheduler: cosine
+  warmup_epochs: 5
+  p_mod: 0.3                     # same as MOSEI at M=3
+  checkpoint_every_n_epochs: 10
+  val_fraction: 0.1
+
+calibration:
+  lambda_u: 0.5
+  alpha_target: 0.1
+  min_subset_size_warn: 50
+  cluster_underpopulated_subsets: false
+  mask_sampling_for_calibration: stratified
+
+evaluation:
+  test_mask_strategy: stratified
+  baselines:
+    - mbt_temperature
+    - mbt_split_cp
+    - tmc

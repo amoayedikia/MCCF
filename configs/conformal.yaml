@@ -1,0 +1,21 @@
+# MCCF Module 7 — recommended conformal calibrator hyperparameters
+# (spec §7.5). The target miscoverage alpha_target is set per-experiment
+# by the training harness (Module 8), not here.
+
+# Hybrid evidential-conformal score weight in r = (1 - π_y) + λ_u · u.
+# A small positive value adds an evidential penalty proportional to
+# combined vacuity, increasing the score in high-uncertainty regions.
+lambda_u: 0.5
+
+# Warn when any per-subset calibration set has fewer than this many
+# points. Below this threshold, empirical quantile estimation is noisy
+# (the conformal guarantee still holds in expectation, but variance is
+# high).
+min_subset_size_warn: 50
+
+# If True, subsets below the theoretical minimum (ceil(1 / alpha_target)
+# calibration points) are merged with their Hamming-distance-1
+# neighbours and share a joint quantile. This weakens the guarantee
+# from group-conditional to cluster-conditional; consult the merge log
+# in the diagnostics dict returned by MondrianCalibrator.fit.
+cluster_underpopulated_subsets: false

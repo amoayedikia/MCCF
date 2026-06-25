@@ -1,0 +1,18 @@
+# MCCF Module 6 — recommended loss hyperparameters (spec §6.5).
+#
+# These are the recommended starting values. Per-experiment overrides
+# should live in the experiment's top-level config and be merged in by
+# the Module 8 training harness.
+
+lambda_kl_max: 1.0     # Max KL weight after annealing completes.
+lambda_set: 0.01       # ConfTr set-size penalty weight (small — see spec).
+lambda_div: 0.1        # Auxiliary modality-reconstruction loss weight.
+
+annealing_length: 10   # Epochs over which KL ramps linearly 0 → lambda_kl_max.
+
+alpha_target: 0.1      # Target miscoverage for the ConfTr penalty.
+temperature: 1.0       # Sigmoid temperature for the ConfTr smooth-set-size.
+
+use_conftr: false      # Disable ConfTr for the first 20–30 epochs (per spec
+                       # §6.4) — the Module 8 trainer toggles this on at
+                       # the configured epoch boundary.

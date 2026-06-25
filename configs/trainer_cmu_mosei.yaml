@@ -1,0 +1,89 @@
+# Trainer configuration for CMU-MOSEI -- v1, starting from AVMNIST v3.
+#
+# Carries the AVMNIST v3 recipe across (the one that converged cleanly with
+# MCCF matching MBT-Temperature on full-modality accuracy and producing the
+# 0.018 vs 0.226 per-subset coverage spread). Only the following parameters
+# are changed for MOSEI per MCCF_HANDOFF.md section 5.2:
+#
+#   * loss.lambda_kl_max: 0.01 -> 0.015
+#     The rule lambda_kl_max ~= 0.1 / K gives 0.0143 at K=7. The handoff
+#     rounds up slightly to 0.015 for a smaller-than-AVMNIST safety margin.
+#
+#   * training.p_mod: 0.2 -> 0.3
+#     With M=3 modalities, p_mod=0.3 still rejects only ~3% of masks
+#     (the all-zero pattern), but trains all 7 non-empty subsets uniformly.
+#     With p_mod=0.2 the single-modality subsets would be under-trained.
+#
+#   * dataset.name + dataset.root + experiment paths obviously changed.
+#
+# Unchanged on the assumption that the AVMNIST recipe transfers (sequence
+# features are denser than image inputs, so deeper/larger MBT should be at
+# least as effective; if a single-seed sanity train shows degenerate
+# behaviour, halve the MBT depth as we did for AVMNIST):
+#
+#   - num_epochs 50, batch_size 256, lr 3e-4, warmup 5
+#   - lambda_set 0.01, lambda_div 0.1, annealing_length 30
+#   - use_conftr_from_epoch 999 (OFF for the initial result)
+#   - evidential activation softplus, e_max 50.0
+#   - alpha_target 0.1, temperature 1.0
+#   - calibration: stratified mask sampling, min_subset_size_warn 50
+#   - same three baselines: mbt_temperature, mbt_split_cp, tmc
+
+experiment:
+  name: mccf_cmu_mosei_seed_42
+  seed: 42
+  output_dir: results/mccf_cmu_mosei
+  tracker: memory
+
+dataset:
+  name: cmu_mosei
+  root: /home/alirezamoayedikia/data/cmu_mosei/preprocessed
+  config_path: configs/datasets.yaml
+
+encoders:
+  config_path: configs/encoders.yaml
+
+mbt:
+  config_path: configs/mbt.yaml
+
+evidential:
+  e_max: 50.0
+  activation: softplus
+
+combiner: {}
+
+loss:
+  lambda_kl_max: 0.015           # was 0.01 for AVMNIST (K=10); ~0.1/K for K=7
+  lambda_set: 0.01
+  lambda_div: 0.1
+  annealing_length: 30
+  alpha_target: 0.1
+  temperature: 1.0
+  use_conftr_from_epoch: 999     # ConfTr off for the initial result
+
+training:
+  num_epochs: 50
+  batch_size: 256
+  optimiser: adamw
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  scheduler: cosine
+  warmup_epochs: 5
+  p_mod: 0.3                     # was 0.2 for AVMNIST (M=2); higher for M=3
+  checkpoint_every_n_epochs: 10
+  val_fraction: 0.1
+
+calibration:
+  lambda_u: 0.5
+  alpha_target: 0.1
+  min_subset_size_warn: 50
+  cluster_underpopulated_subsets: false
+  mask_sampling_for_calibration: stratified
+
+evaluation:
+  test_mask_strategy: stratified
+  baselines:
+    - mbt_temperature
+    - mbt_split_cp
+    - tmc
